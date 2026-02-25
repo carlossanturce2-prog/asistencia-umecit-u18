@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Asistencia Sub-18 ⚽</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#00c853">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Asistencia">
+<meta name="mobile-web-app-capable" content="yes">
+
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --verde: #00c853; --rojo: #ff1744; --amarillo: #ffd600;
+    --azul: #2979ff; --fondo: #0d1b2a; --card: #162436;
+    --borde: #1e3448; --texto: #e8f4f8; --gris: #4a6070;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--fondo); font-family: 'Nunito', sans-serif; color: var(--texto); min-height: 100vh; padding-bottom: 40px; }
+
+  header {
+    background: linear-gradient(135deg, #0a3d1f, #1a5c32);
+    padding: 14px 16px; border-bottom: 3px solid var(--verde);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; letter-spacing: 3px; color: white; line-height: 1; text-align: center; }
+  header p { text-align: center; font-size: 0.7rem; color: #90cfa0; letter-spacing: 1px; margin-top: 2px; }
+
+  #pantalla-sesiones { display: block; }
+  #pantalla-lista { display: none; }
+
+  .sesiones-header { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .sesiones-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--amarillo); letter-spacing: 2px; }
+
+  .nueva-sesion-box {
+    background: var(--card); border: 1.5px dashed var(--verde);
+    border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .nueva-sesion-box label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--verde); font-weight: 700; }
+  .nueva-sesion-box input {
+    background: var(--fondo); border: 1.5px solid var(--borde);
+    border-radius: 8px; padding: 8px 12px; color: var(--texto);
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.9rem; outline: none;
+  }
+  .nueva-sesion-box input:focus { border-color: var(--verde); }
+  .nueva-sesion-box input::placeholder { color: var(--gris); font-weight: 400; }
+  .btn-crear { background: var(--verde); color: #000; border: none; border-radius: 8px; padding: 10px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.9rem; cursor: pointer; width: 100%; }
+
+  .respaldo-box { display: flex; gap: 8px; padding: 0 14px; }
+  .btn-respaldo { flex: 1; border: none; border-radius: 8px; padding: 9px 6px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.75rem; cursor: pointer; text-align: center; }
+  .btn-guardar-datos { background: var(--azul); color: #fff; }
+  .btn-cargar-datos { background: #2a3a4a; color: #90b8e0; border: 1.5px solid var(--azul); }
+  #input-importar { display: none; }
+
+  .aviso-respaldo {
+    margin: 10px 14px 0;
+    background: #1a2e1a; border: 1px solid #2a5e2a;
+    border-radius: 10px; padding: 10px 14px;
+    font-size: 0.78rem; color: #90c890; line-height: 1.5;
+  }
+  .aviso-respaldo strong { color: var(--verde); }
+
+  .sesiones-lista { padding: 10px 14px 0; display: flex; flex-direction: column; gap: 8px; }
+  .sesiones-titulo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--gris); font-weight: 700; margin-bottom: 4px; }
+
+  .sesion-card { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+  .sesion-info { flex: 1; cursor: pointer; }
+  .sesion-fecha { font-weight: 800; font-size: 0.95rem; color: var(--texto); }
+  .sesion-stats { font-size: 0.75rem; color: var(--gris); margin-top: 2px; }
+  .sesion-stats span.si { color: var(--verde); font-weight: 700; }
+  .sesion-stats span.no { color: var(--rojo); font-weight: 700; }
+  .sesion-del { background: none; border: none; color: var(--gris); font-size: 1.1rem; cursor: pointer; padding: 4px 6px; }
+  .sesion-arrow { color: var(--gris); font-size: 1.2rem; cursor: pointer; }
+  .empty-msg { text-align: center; color: var(--gris); padding: 30px 20px; font-size: 0.9rem; }
+
+  .lista-nav { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #0f1e2e; border-bottom: 1px solid var(--borde); }
+  .btn-volver { background: var(--card); border: 1px solid var(--borde); border-radius: 8px; color: var(--texto); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.8rem; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+  .lista-fecha-display { flex: 1; font-weight: 800; font-size: 0.85rem; color: var(--amarillo); text-align: center; }
+
+  .resumen { display: flex; justify-content: center; gap: 12px; padding: 10px 16px; background: var(--card); border-bottom: 1px solid var(--borde); }
+  .stat { text-align: center; flex: 1; max-width: 100px; }
+  .stat .num { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; line-height: 1; }
+  .stat .lbl { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 1px; color: #8aa0b0; }
+  .stat.presente .num { color: var(--verde); }
+  .stat.ausente .num { color: var(--rojo); }
+  .stat.total .num { color: var(--amarillo); }
+
+  .controles { display: flex; gap: 8px; padding: 10px 12px; }
+  .controles button { flex: 1; padding: 8px 4px; border: none; border-radius: 8px; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.72rem; cursor: pointer; }
+  .controles button:active { opacity: 0.7; }
+  .btn-todos-si { background: var(--verde); color: #000; }
+  .btn-todos-no { background: var(--rojo); color: #fff; }
+  .btn-limpiar { background: var(--gris); color: #fff; }
+
+  .lista { padding: 6px 10px; }
+  .jugador { background: var(--card); border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 8px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; transition: border-color 0.2s, background 0.2s; }
+  .jugador.presente { border-color: var(--verde); background: #0d2318; }
+  .jugador.ausente { border-color: var(--rojo); background: #210e10; }
+  .num-jugador { font-family: 'Bebas Neue', sans-serif; font-size: 1.3rem; color: var(--gris); min-width: 26px; text-align: center; }
+  .nombre-jugador { flex: 1; font-weight: 700; font-size: 0.92rem; color: var(--texto); }
+  .nombre-jugador input { background: transparent; border: none; border-bottom: 1px dashed var(--gris); color: var(--texto); font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.92rem; width: 100%; outline: none; }
+  .botones-asistencia { display: flex; gap: 6px; }
+  .btn-si, .btn-no { border: none; border-radius: 8px; padding: 7px 11px; font-weight: 800; font-size: 0.72rem; cursor: pointer; transition: all 0.15s; font-family: 'Nunito', sans-serif; }
+  .btn-si { background: #1a3d24; color: #5cd080; border: 1.5px solid #2a5e36; }
+  .btn-si.activo { background: var(--verde); color: #000; border-color: var(--verde); box-shadow: 0 0 10px rgba(0,200,83,0.4); }
+  .btn-no { background: #3d1a1a; color: #e07070; border: 1.5px solid #5e2a2a; }
+  .btn-no.activo { background: var(--rojo); color: #fff; border-color: var(--rojo); box-shadow: 0 0 10px rgba(255,23,68,0.35); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--borde); border-radius: 16px; padding: 24px 20px; width: 90%; max-width: 340px; text-align: center; }
+  .modal h2 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; margin-bottom: 10px; color: var(--amarillo); }
+  .modal p { font-size: 0.82rem; color: #8aa0b0; margin-bottom: 16px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.9rem; cursor: pointer; }
+  .btn-confirmar { background: var(--verde); color: #000; }
+  .btn-cancelar { background: var(--gris); color: #fff; }
+  .btn-confirmar-rojo { background: var(--rojo); color: #fff; }
+
+  /* Banner instalar PWA */
+  .banner-instalar {
+    display: none;
+    background: linear-gradient(135deg, #1a3d24, #0d2318);
+    border: 1px solid var(--verde);
+    border-radius: 12px;
+    margin: 10px 14px;
+    padding: 12px 14px;
+    align-items: center;
+    gap: 12px;
+  }
+  .banner-instalar.show { display: flex; }
+  .banner-instalar .txt { flex: 1; font-size: 0.8rem; color: #90c890; line-height: 1.4; }
+  .banner-instalar .txt strong { color: var(--verde); display: block; margin-bottom: 2px; }
+  .banner-instalar button { background: var(--verde); color: #000; border: none; border-radius: 8px; padding: 8px 14px; font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.8rem; cursor: pointer; white-space: nowrap; }
+  .banner-cerrar { background: none !important; color: var(--gris) !important; font-size: 1.2rem !important; padding: 4px 6px !important; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1e3a20; border: 1px solid var(--verde); color: var(--verde); padding: 10px 20px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; z-index: 300; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; }
+</style>
+
+<script id="datos-embebidos" type="application/json">null</script>
+<script>
+(function() {
+  try {
+    const raw = document.getElementById('datos-embebidos').textContent.trim();
+    if (raw && raw !== 'null') {
+      const datos = JSON.parse(raw);
+      if (datos && datos.jugadores && datos.sesiones) {
+        localStorage.setItem('asist2_jugadores', JSON.stringify(datos.jugadores));
+        localStorage.setItem('asist2_sesiones', JSON.stringify(datos.sesiones));
+      }
+    }
+  } catch(e) {}
+})();
+</script>
+</head>
+<body>
+
+<header>
+  <h1>⚽ ASISTENCIA DE JUGADORES</h1>
+  <p>SUB-18</p>
+</header>
+
+<div id="pantalla-sesiones">
+
+  <!-- Banner instalar PWA -->
+  <div class="banner-instalar" id="banner-instalar">
+    <div class="txt">
+      <strong>📲 Instalar como app</strong>
+      Agrégala a tu pantalla de inicio para abrirla como una app de verdad
+    </div>
+    <button onclick="instalarPWA()">Instalar</button>
+    <button class="banner-cerrar" onclick="cerrarBanner()">✕</button>
+  </div>
+
+  <div class="sesiones-header">
+    <h2>📋 Entrenamientos</h2>
+    <div class="nueva-sesion-box">
+      <label>➕ Nuevo entrenamiento</label>
+      <input type="text" id="input-nueva-fecha" placeholder="Ej: Martes 25 de febrero 2026" />
+      <button class="btn-crear" onclick="crearSesion()">Crear entrenamiento</button>
+    </div>
+  </div>
+
+  <div class="respaldo-box">
+    <button class="btn-respaldo btn-guardar-datos" onclick="exportarDatos()">💾 Compartir / Guardar</button>
+    <button class="btn-respaldo btn-cargar-datos" onclick="document.getElementById('input-importar').click()">📂 Cargar respaldo</button>
+    <input type="file" id="input-importar" accept=".html" onchange="importarDatos(event)" />
+  </div>
+
+  <div class="aviso-respaldo">
+    <strong>💡 Consejo:</strong> Toca <strong>"💾 Compartir / Guardar"</strong> para generar un archivo con todos los datos adentro y compartirlo por WhatsApp.
+  </div>
+
+  <div class="sesiones-lista">
+    <div class="sesiones-titulo">Historial de entrenamientos</div>
+    <div id="lista-sesiones"></div>
+  </div>
+</div>
+
+<div id="pantalla-lista">
+  <div class="lista-nav">
+    <button class="btn-volver" onclick="volverASesiones()">← Volver</button>
+    <div class="lista-fecha-display" id="display-fecha-actual"></div>
+    <button id="btn-editar-top" style="padding:6px 10px;border:none;border-radius:8px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.75rem;cursor:pointer;background:var(--amarillo);color:#000;" onclick="toggleEditar()">✏️ Editar</button>
+  </div>
+  <div class="resumen">
+    <div class="stat total"><div class="num" id="cnt-total">36</div><div class="lbl">Total</div></div>
+    <div class="stat presente"><div class="num" id="cnt-presente">0</div><div class="lbl">Asistieron</div></div>
+    <div class="stat ausente"><div class="num" id="cnt-ausente">0</div><div class="lbl">Ausentes</div></div>
+  </div>
+  <div class="controles">
+    <button class="btn-todos-si" onclick="marcarTodos('si')">✅ Todos</button>
+    <button class="btn-todos-no" onclick="marcarTodos('no')">❌ Ninguno</button>
+    <button class="btn-limpiar" onclick="pedirLimpiar()">🔄 Limpiar</button>
+  </div>
+  <div style="padding:0 12px 10px;display:flex;gap:8px;">
+    <button onclick="exportarReporte('whatsapp')" style="flex:1;background:#25d366;color:#fff;border:none;border-radius:8px;padding:9px 4px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.75rem;cursor:pointer;">📱 WhatsApp</button>
+    <button onclick="exportarReporte('imprimir')" style="flex:1;background:#2979ff;color:#fff;border:none;border-radius:8px;padding:9px 4px;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.75rem;cursor:pointer;">🖨️ Imprimir</button>
+  </div>
+  <div class="lista" id="lista-jugadores"></div>
+</div>
+
+<div class="modal-overlay" id="modal-limpiar">
+  <div class="modal">
+    <h2>¿Limpiar asistencia?</h2>
+    <p>Se borrará la asistencia de este entrenamiento. Los nombres se conservan.</p>
+    <div class="modal-btns">
+      <button class="btn-confirmar" onclick="confirmarLimpiar()">Sí, limpiar</button>
+      <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-borrar">
+  <div class="modal">
+    <h2>¿Borrar entrenamiento?</h2>
+    <p id="modal-borrar-txt"></p>
+    <div class="modal-btns">
+      <button class="btn-confirmar-rojo" onclick="confirmarBorrarSesion()">Sí, borrar</button>
+      <button class="btn-cancelar" onclick="cerrarModales()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const TOTAL = 36;
+let modoEditar = false;
+let sesionActual = null;
+let sesionABorrar = null;
+let deferredPrompt = null;
+
+// ── PWA: capturar evento de instalación ──
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('banner-instalar').classList.add('show');
+});
+
+window.addEventListener('appinstalled', () => {
+  document.getElementById('banner-instalar').classList.remove('show');
+  mostrarToast('✅ App instalada correctamente');
+});
+
+function instalarPWA() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(r => {
+    if (r.outcome === 'accepted') mostrarToast('🎉 Instalando app...');
+    deferredPrompt = null;
+    document.getElementById('banner-instalar').classList.remove('show');
+  });
+}
+
+function cerrarBanner() {
+  document.getElementById('banner-instalar').classList.remove('show');
+}
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+function mostrarToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function cargarJugadores() {
+  return JSON.parse(localStorage.getItem('asist2_jugadores') || 'null')
+    || Array.from({length: TOTAL}, (_, i) => `Jugador ${i+1}`);
+}
+function guardarJugadores(j) { localStorage.setItem('asist2_jugadores', JSON.stringify(j)); }
+function cargarSesiones() { return JSON.parse(localStorage.getItem('asist2_sesiones') || '[]'); }
+function guardarSesiones(s) { localStorage.setItem('asist2_sesiones', JSON.stringify(s)); }
+
+function exportarDatos() {
+  const datos = { jugadores: cargarJugadores(), sesiones: cargarSesiones() };
+  const htmlActual = document.documentElement.outerHTML;
+  const nuevoHTML = htmlActual.replace(
+    /<script id="datos-embebidos"[^>]*>[\s\S]*?<\/script>/,
+    `<script id="datos-embebidos" type="application/json">${JSON.stringify(datos)}<\/script>`
+  );
+  const blob = new Blob([nuevoHTML], {type: 'text/html;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const fecha = new Date().toLocaleDateString('es-ES').replace(/\//g,'-');
+  a.download = `asistencia-sub18-${fecha}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+  mostrarToast('✅ Archivo listo para compartir');
+}
+
+function importarDatos(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(e.target.result, 'text/html');
+      const raw = doc.getElementById('datos-embebidos')?.textContent?.trim();
+      if (!raw || raw === 'null') throw new Error();
+      const datos = JSON.parse(raw);
+      if (!datos.jugadores || !datos.sesiones) throw new Error();
+      guardarJugadores(datos.jugadores);
+      guardarSesiones(datos.sesiones);
+      renderSesiones();
+      mostrarToast('✅ Datos cargados correctamente');
+    } catch { mostrarToast('❌ Archivo inválido'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function crearSesion() {
+  const input = document.getElementById('input-nueva-fecha');
+  const fecha = input.value.trim();
+  if (!fecha) { input.focus(); return; }
+  const sesiones = cargarSesiones();
+  const nueva = { id: Date.now(), fecha, asistencia: Array(TOTAL).fill(null) };
+  sesiones.unshift(nueva);
+  guardarSesiones(sesiones);
+  input.value = '';
+  renderSesiones();
+  abrirSesion(nueva.id);
+}
+
+function renderSesiones() {
+  const sesiones = cargarSesiones();
+  const contenedor = document.getElementById('lista-sesiones');
+  if (sesiones.length === 0) {
+    contenedor.innerHTML = '<div class="empty-msg">Aún no hay entrenamientos.<br>Crea uno arriba para comenzar. 👆</div>';
+    return;
+  }
+  contenedor.innerHTML = '';
+  sesiones.forEach(s => {
+    const si = s.asistencia.filter(a => a === 'si').length;
+    const no = s.asistencia.filter(a => a === 'no').length;
+    const pendientes = s.asistencia.filter(a => a === null).length;
+    const div = document.createElement('div');
+    div.className = 'sesion-card';
+    div.innerHTML = `
+      <div class="sesion-info" onclick="abrirSesion(${s.id})">
+        <div class="sesion-fecha">📅 ${s.fecha}</div>
+        <div class="sesion-stats">
+          Asistieron: <span class="si">${si}</span> &nbsp;|&nbsp;
+          Ausentes: <span class="no">${no}</span> &nbsp;|&nbsp;
+          Pendientes: ${pendientes}
+        </div>
+      </div>
+      <button class="sesion-del" onclick="pedirBorrarSesion(${s.id}, '${s.fecha.replace(/'/g,"\\'")}')">🗑️</button>
+      <div class="sesion-arrow" onclick="abrirSesion(${s.id})">›</div>
+    `;
+    contenedor.appendChild(div);
+  });
+}
+
+function abrirSesion(id) {
+  const sesiones = cargarSesiones();
+  sesionActual = sesiones.find(s => s.id === id);
+  if (!sesionActual) return;
+  document.getElementById('display-fecha-actual').textContent = sesionActual.fecha;
+  document.getElementById('pantalla-sesiones').style.display = 'none';
+  document.getElementById('pantalla-lista').style.display = 'block';
+  modoEditar = false;
+  document.getElementById('btn-editar-top').textContent = '✏️ Editar';
+  renderLista();
+}
+
+function volverASesiones() {
+  document.getElementById('pantalla-lista').style.display = 'none';
+  document.getElementById('pantalla-sesiones').style.display = 'block';
+  sesionActual = null;
+  renderSesiones();
+}
+
+function guardarSesionActual() {
+  if (!sesionActual) return;
+  const sesiones = cargarSesiones();
+  const idx = sesiones.findIndex(s => s.id === sesionActual.id);
+  if (idx !== -1) { sesiones[idx] = sesionActual; guardarSesiones(sesiones); }
+}
+
+function actualizarContadores() {
+  const a = sesionActual.asistencia;
+  document.getElementById('cnt-presente').textContent = a.filter(x => x === 'si').length;
+  document.getElementById('cnt-ausente').textContent = a.filter(x => x === 'no').length;
+}
+
+function renderLista() {
+  const jugadores = cargarJugadores();
+  const contenedor = document.getElementById('lista-jugadores');
+  contenedor.innerHTML = '';
+  jugadores.forEach((nombre, i) => {
+    const estado = sesionActual.asistencia[i];
+    const div = document.createElement('div');
+    div.className = 'jugador' + (estado === 'si' ? ' presente' : estado === 'no' ? ' ausente' : '');
+    div.innerHTML = `
+      <div class="num-jugador">${i+1}</div>
+      <div class="nombre-jugador">
+        ${modoEditar
+          ? `<input type="text" value="${nombre.replace(/"/g,'&quot;')}" oninput="cambiarNombre(${i}, this.value)" />`
+          : nombre}
+      </div>
+      <div class="botones-asistencia">
+        <button class="btn-si ${estado === 'si' ? 'activo' : ''}" onclick="marcar(${i}, 'si')">✅ Sí</button>
+        <button class="btn-no ${estado === 'no' ? 'activo' : ''}" onclick="marcar(${i}, 'no')">❌ No</button>
+      </div>
+    `;
+    contenedor.appendChild(div);
+  });
+  actualizarContadores();
+}
+
+function marcar(i, valor) {
+  sesionActual.asistencia[i] = sesionActual.asistencia[i] === valor ? null : valor;
+  guardarSesionActual(); renderLista();
+}
+function marcarTodos(valor) {
+  sesionActual.asistencia = Array(TOTAL).fill(valor);
+  guardarSesionActual(); renderLista();
+}
+function pedirLimpiar() { document.getElementById('modal-limpiar').classList.add('show'); }
+function confirmarLimpiar() {
+  sesionActual.asistencia = Array(TOTAL).fill(null);
+  guardarSesionActual(); renderLista(); cerrarModales();
+}
+function pedirBorrarSesion(id, fecha) {
+  sesionABorrar = id;
+  document.getElementById('modal-borrar-txt').textContent = `Se borrará "${fecha}" permanentemente.`;
+  document.getElementById('modal-borrar').classList.add('show');
+}
+function confirmarBorrarSesion() {
+  let sesiones = cargarSesiones();
+  sesiones = sesiones.filter(s => s.id !== sesionABorrar);
+  guardarSesiones(sesiones); sesionABorrar = null;
+  cerrarModales(); renderSesiones();
+}
+function cerrarModales() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show')); }
+function toggleEditar() {
+  modoEditar = !modoEditar;
+  document.getElementById('btn-editar-top').textContent = modoEditar ? '💾 Guardar' : '✏️ Editar';
+  renderLista();
+}
+function cambiarNombre(i, val) {
+  const jugadores = cargarJugadores();
+  jugadores[i] = val; guardarJugadores(jugadores);
+}
+
+function exportarReporte(tipo) {
+  if (!sesionActual) return;
+  const jugadores = cargarJugadores();
+  const a = sesionActual.asistencia;
+  const fecha = sesionActual.fecha;
+  
+  const presentes = jugadores.filter((_, i) => a[i] === 'si');
+  const ausentes = jugadores.filter((_, i) => a[i] === 'no');
+  const pendientes = jugadores.filter((_, i) => a[i] === null);
+  
+  if (tipo === 'whatsapp') {
+    let msg = `⚽ ASISTENCIA SUB-18\n`;
+    msg += `📅 ${fecha}\n`;
+    msg += `━━━━━━━━━━━━━━━━\n`;
+    msg += `✅ ASISTIERON (${presentes.length}):\n`;
+    presentes.forEach((n, i) => msg += `${i+1}. ${n}\n`);
+    msg += `\n❌ AUSENTES (${ausentes.length}):\n`;
+    ausentes.forEach((n, i) => msg += `${i+1}. ${n}\n`);
+    if (pendientes.length > 0) {
+      msg += `\n⏳ SIN MARCAR (${pendientes.length}):\n`;
+      pendientes.forEach((n, i) => msg += `${i+1}. ${n}\n`);
+    }
+    msg += `\n━━━━━━━━━━━━━━━━\n`;
+    msg += `Total: ${jugadores.length} | Asistieron: ${presentes.length} | Ausentes: ${ausentes.length}`;
+    const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+    window.open(url, '_blank');
+  } else {
+    // Imprimir / PDF
+    const html = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Asistencia ${fecha}</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; color: #222; }
+  h1 { font-size: 1.4rem; color: #1a5c32; border-bottom: 3px solid #00c853; padding-bottom: 8px; }
+  h2 { font-size: 1rem; margin: 16px 0 8px; }
+  .fecha { color: #666; font-size: 0.9rem; margin-bottom: 16px; }
+  .resumen { background: #f5f5f5; padding: 10px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 0.9rem; }
+  .lista { list-style: none; padding: 0; }
+  .lista li { padding: 5px 0; border-bottom: 1px solid #eee; font-size: 0.9rem; }
+  .si { color: #1a7a3a; font-weight: bold; }
+  .no { color: #cc0000; font-weight: bold; }
+  .pendiente { color: #999; }
+  @media print { button { display: none; } }
+</style>
+</head>
+<body>
+<h1>⚽ Asistencia Sub-18</h1>
+<div class="fecha">📅 ${fecha}</div>
+<div class="resumen">
+  Total: <strong>${jugadores.length}</strong> &nbsp;|&nbsp;
+  Asistieron: <strong style="color:#1a7a3a">${presentes.length}</strong> &nbsp;|&nbsp;
+  Ausentes: <strong style="color:#cc0000">${ausentes.length}</strong>
+  ${pendientes.length > 0 ? ` &nbsp;|&nbsp; Sin marcar: <strong>${pendientes.length}</strong>` : ''}
+</div>
+<h2 class="si">✅ Asistieron (${presentes.length})</h2>
+<ul class="lista">${presentes.map((n,i) => `<li>${i+1}. ${n}</li>`).join('')}</ul>
+<h2 class="no">❌ Ausentes (${ausentes.length})</h2>
+<ul class="lista">${ausentes.length > 0 ? ausentes.map((n,i) => `<li>${i+1}. ${n}</li>`).join('') : '<li>Ninguno</li>'}</ul>
+${pendientes.length > 0 ? `<h2 class="pendiente">⏳ Sin marcar (${pendientes.length})</h2><ul class="lista">${pendientes.map((n,i) => `<li>${i+1}. ${n}</li>`).join('')}</ul>` : ''}
+<br>
+<button onclick="window.print()" style="background:#2979ff;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:1rem;cursor:pointer;">🖨️ Imprimir / Guardar PDF</button>
+</body></html>`;
+    const win = window.open('', '_blank');
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
+renderSesiones();
+</script>
+</body>
+</html>
